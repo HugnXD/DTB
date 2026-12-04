@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Mở đơn mới{% endblock %}
+{% block noi_dung %}
+<nav class="duong-dan" aria-label="Vị trí"><a href="{{ url_for('don_hang.danh_sach') }}">Đơn hàng</a> › Mở đơn mới</nav>
+<header class="dau-trang">
+  <div>
+    <h1>Mở đơn mới</h1>
+    <p class="mo-ta">Mã đơn (ORDxxxxx) do trigger tự sinh. Mở đơn tại bàn thì bàn tự chuyển sang “Có khách”.</p>
+  </div>
+</header>
+
+<form class="the form-hep" method="post" novalidate>
+  {% if loi.chung %}<div class="thong-bao tb-loi" role="alert"><b>MySQL từ chối:</b> {{ loi.chung }}</div>{% endif %}
+
+  <fieldset class="o">
+    <legend>Loại đơn <span class="bat-buoc">*</span></legend>
+    <div class="chon-ngang">
+      <label class="chon"><input type="radio" name="loai" value="Dine-in" {{ 'checked' if du_lieu.loai != 'Takeaway' }}> Ăn tại chỗ</label>
+      <label class="chon"><input type="radio" name="loai" value="Takeaway" {{ 'checked' if du_lieu.loai == 'Takeaway' }}> Mang đi</label>
+    </div>
+    <span class="loi-o">{{ loi.loai }}</span>
+  </fieldset>
+
+  <label class="o" for="ma_ban">Bàn
+    <select id="ma_ban" name="ma_ban" class="{{ 'sai' if loi.ma_ban }}">
+      <option value="">Chọn bàn</option>
+      {% for b in ban %}
+      <option value="{{ b.TableID }}" {{ 'selected' if du_lieu.ma_ban == b.TableID }}>
+        Bàn {{ b.TableID }} · {{ b.ZoneName }} · {{ b.Capacity }} ghế · {{ b.TableStatus|nhan }}</option>
+      {% endfor %}
+    </select>
+    <span class="goi-y">Chọn bàn đang có khách sẽ bị trigger chặn. Đơn mang đi không chọn bàn.</span>
+    <span class="loi-o">{{ loi.ma_ban }}</span>
+  </label>
+
+  <div class="hang-o">
+    <label class="o" for="ma_khach">Khách hàng
+      <select id="ma_khach" name="ma_khach">
+        <option value="">Khách vãng lai</option>
+        {% for k in khach %}
+        <option value="{{ k.CustomerID }}" {{ 'selected' if du_lieu.ma_khach == k.CustomerID }}>{{ k.CustomerName }} · {{ k.Phone }} · {{ k.Tier }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="o" for="ma_phuc_vu">Nhân viên phục vụ
+      <select id="ma_phuc_vu" name="ma_phuc_vu">
+        <option value="">Chưa phân công</option>
+        {% for p in phuc_vu %}
+        <option value="{{ p.EmpID }}" {{ 'selected' if du_lieu.ma_phuc_vu == p.EmpID }}>{{ p.HoTen }} · {{ p.AssignedArea }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+
+  <div class="cum-nut">
+    <button class="nut nut-chinh" type="submit">Mở đơn</button>
+    <a class="nut nut-vien" href="{{ url_for('don_hang.danh_sach') }}">Hủy</a>
+  </div>
+</form>
+{% endblock %}

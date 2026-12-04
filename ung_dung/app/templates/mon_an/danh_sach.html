@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Món ăn{% endblock %}
+{% block noi_dung %}
+{% macro cot(nhan, khoa, phai=false) %}
+  <th{% if phai %} class="so"{% endif %}>
+    <a class="sap-xep {{ 'dang-sap' if bo_loc.sap_xep == khoa }}" href="{{ link_sap_xep(khoa) }}">{{ nhan }}
+      {%- if bo_loc.sap_xep == khoa %}<span aria-hidden="true">{{ ' ▲' if bo_loc.chieu == 'ASC' else ' ▼' }}</span>{% endif %}</a>
+  </th>
+{% endmacro %}
+
+<header class="dau-trang">
+  <div>
+    <h1>Món ăn</h1>
+    <p class="mo-ta">{{ ds|length }} món khớp bộ lọc. Bấm tên cột để sắp xếp, bấm lần nữa để đảo chiều.</p>
+  </div>
+  <a class="nut nut-chinh" href="{{ url_for('mon_an.them') }}">+ Thêm món</a>
+</header>
+
+<form class="bo-loc the" method="get" action="{{ url_for('mon_an.danh_sach') }}">
+  <label class="o o-rong">Tìm theo tên
+    <input type="search" name="q" value="{{ bo_loc.q }}" placeholder="Ví dụ: cà phê" maxlength="100">
+  </label>
+  <label class="o">Danh mục
+    <select name="danh_muc">
+      <option value="">Tất cả</option>
+      {% for n in nhom %}
+        <optgroup label="{{ n.ten }}">
+          <option value="{{ n.id }}" {{ 'selected' if bo_loc.danh_muc == n.id }}>Tất cả {{ n.ten|lower }}</option>
+          {% for c in n.con %}
+          <option value="{{ c.id }}" {{ 'selected' if bo_loc.danh_muc == c.id }}>{{ c.ten }}</option>
+          {% endfor %}
+        </optgroup>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="o">Trạng thái
+    <select name="trang_thai">
+      <option value="">Tất cả</option>
+      <option value="Available" {{ 'selected' if bo_loc.trang_thai == 'Available' }}>Đang bán</option>
+      <option value="Unavailable" {{ 'selected' if bo_loc.trang_thai == 'Unavailable' }}>Tạm ngưng</option>
+    </select>
+  </label>
+  <input type="hidden" name="sap_xep" value="{{ bo_loc.sap_xep }}">
+  <input type="hidden" name="chieu" value="{{ bo_loc.chieu }}">
+  <div class="cum-nut">
+    <button class="nut nut-chinh" type="submit">Lọc</button>
+    <a class="nut nut-vien" href="{{ url_for('mon_an.danh_sach') }}">Xóa lọc</a>
+  </div>
+</form>
+
+<div class="the khong-dem">
+  <div class="cuon-ngang">
+  <table class="bang">
+    <thead>
+      <tr>
+        {{ cot('Mã', 'ma') }}
+        {{ cot('Tên món', 'ten') }}
+        {{ cot('Danh mục', 'danhmuc') }}
+        {{ cot('Đơn giá', 'gia', true) }}
+        {{ cot('Đã bán', 'daban', true) }}
+        <th class="so" title="Tính bằng hàm fn_SoPhanCoTheLam">Còn làm được</th>
+        <th>Trạng thái</th>
+        <th class="cot-thao-tac"><span class="an-chu">Thao tác</span></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for m in ds %}
+      <tr>
+        <td class="mo">{{ m.ItemID }}</td>
+        <td>
+          <a class="ten-dong" href="{{ url_for('mon_an.chi_tiet', ma=m.ItemID) }}">{{ m.ItemName }}</a>
+          {% if m.Tags %}<div class="ds-nhan">{% for t in m.Tags.split(', ') %}<span class="nhan">{{ t }}</span>{% endfor %}</div>{% endif %}
+        </td>
+        <td>{% if m.ParentCategoryName %}<span class="mo">{{ m.ParentCategoryName }} ›</span> {% endif %}{{ m.CategoryName }}</td>
+        <td class="so">{{ m.UnitPrice|tien }}</td>
+        <td class="so">{{ m.SoLuongDaBan|so }}</td>
+        <td class="so">
+          {% if m.SoPhanCoTheLam is none %}<span class="mo">chưa có công thức</span>
+          {% elif m.SoPhanCoTheLam == 0 %}<span class="chu-do">hết nguyên liệu</span>
+          {% else %}{{ m.SoPhanCoTheLam|so }} phần{% endif %}
+        </td>
+        <td><span class="huy-hieu hh-{{ m.Status|lower }}">{{ m.Status|nhan }}</span></td>
+        <td class="cot-thao-tac">
+          <a class="nut nut-nho nut-vien" href="{{ url_for('mon_an.chi_tiet', ma=m.ItemID) }}">Xem</a>
+          <a class="nut nut-nho nut-vien" href="{{ url_for('mon_an.sua', ma=m.ItemID) }}">Sửa</a>
+          <form method="post" action="{{ url_for('mon_an.xoa', ma=m.ItemID) }}"
+                data-confirm="Xóa món &quot;{{ m.ItemName }}&quot;? Thao tác này không hoàn tác được.">
+            <input type="hidden" name="ten" value="{{ m.ItemName }}">
+            <input type="hidden" name="quay_lai" value="{{ request.full_path }}">
+            <button class="nut nut-nho nut-nguy" type="submit">Xóa</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="trong">Không có món nào khớp bộ lọc. <a href="{{ url_for('mon_an.danh_sach') }}">Xóa bộ lọc</a></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+<p class="chu-thich">Dữ liệu lấy bằng <code>{{ cau_goi }}</code>. Cột “Còn làm được” gọi hàm <code>fn_SoPhanCoTheLam(ItemID)</code>.</p>
+{% endblock %}

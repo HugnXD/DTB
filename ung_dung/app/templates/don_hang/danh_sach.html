@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Đơn hàng{% endblock %}
+{% block noi_dung %}
+{% macro cot(nhan, khoa, phai=false) %}
+  <th{% if phai %} class="so"{% endif %}>
+    <a class="sap-xep {{ 'dang-sap' if bo_loc.sap_xep == khoa }}" href="{{ link_sap_xep(khoa) }}">{{ nhan }}
+      {%- if bo_loc.sap_xep == khoa %}<span aria-hidden="true">{{ ' ▲' if bo_loc.chieu == 'ASC' else ' ▼' }}</span>{% endif %}</a>
+  </th>
+{% endmacro %}
+
+<header class="dau-trang">
+  <div>
+    <h1>Đơn hàng</h1>
+    <p class="mo-ta">{{ ds|length }} đơn. Bấm mã đơn để gọi món, áp khuyến mãi hoặc thanh toán.</p>
+  </div>
+  <a class="nut nut-chinh" href="{{ url_for('don_hang.tao') }}">+ Mở đơn mới</a>
+</header>
+
+{% set loc_khac = {} %}
+{% for k in ('loai', 'tu_ngay', 'den_ngay', 'sap_xep', 'chieu') %}{% if bo_loc[k] %}{% set _ = loc_khac.update({k: bo_loc[k]}) %}{% endif %}{% endfor %}
+<nav class="tab-loc" aria-label="Lọc theo trạng thái">
+  <a href="{{ url_for('don_hang.danh_sach', **loc_khac) }}" class="{{ 'dang-o' if not bo_loc.trang_thai }}">Tất cả</a>
+  {% for t in trang_thai %}
+  <a href="{{ url_for('don_hang.danh_sach', trang_thai=t, **loc_khac) }}" class="{{ 'dang-o' if bo_loc.trang_thai == t }}">{{ t|nhan }}</a>
+  {% endfor %}
+</nav>
+
+<form class="bo-loc the" method="get" action="{{ url_for('don_hang.danh_sach') }}">
+  <input type="hidden" name="trang_thai" value="{{ bo_loc.trang_thai }}">
+  <label class="o">Loại đơn
+    <select name="loai">
+      <option value="">Tất cả</option>
+      <option value="Dine-in" {{ 'selected' if bo_loc.loai == 'Dine-in' }}>Tại chỗ</option>
+      <option value="Takeaway" {{ 'selected' if bo_loc.loai == 'Takeaway' }}>Mang đi</option>
+    </select>
+  </label>
+  <label class="o">Từ ngày <input type="date" name="tu_ngay" value="{{ bo_loc.tu_ngay }}"></label>
+  <label class="o">Đến ngày <input type="date" name="den_ngay" value="{{ bo_loc.den_ngay }}"></label>
+  <input type="hidden" name="sap_xep" value="{{ bo_loc.sap_xep }}">
+  <input type="hidden" name="chieu" value="{{ bo_loc.chieu }}">
+  <div class="cum-nut">
+    <button class="nut nut-chinh" type="submit">Lọc</button>
+    <a class="nut nut-vien" href="{{ url_for('don_hang.danh_sach') }}">Xóa lọc</a>
+  </div>
+</form>
+
+<div class="the khong-dem">
+  <div class="cuon-ngang">
+  <table class="bang">
+    <thead>
+      <tr>
+        {{ cot('Mã đơn', 'ma') }}
+        {{ cot('Thời gian gọi', 'thoigian') }}
+        <th>Loại</th><th>Bàn</th><th>Khách</th><th>Phục vụ</th>
+        <th class="so">Số dòng</th>
+        {{ cot('Tiền hàng', 'tien', true) }}
+        <th class="so">Thực thu</th>
+        <th>Trạng thái</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for d in ds %}
+      <tr>
+        <td><a class="ten-dong" href="{{ url_for('don_hang.chi_tiet', ma=d.OrderID) }}">{{ d.OrderID }}</a></td>
+        <td>{{ d.OrderTime|ngay_gio }}</td>
+        <td>{{ d.OrderType|nhan }}</td>
+        <td>{% if d.TableID %}Bàn {{ d.TableID }} <span class="mo">· {{ d.ZoneName }}</span>{% else %}<span class="mo">—</span>{% endif %}</td>
+        <td>{{ d.CustomerName or 'Khách vãng lai' }}</td>
+        <td>{{ d.WaiterName or '—' }}</td>
+        <td class="so">{{ d.SoDong }}</td>
+        <td class="so">{{ d.SubTotal|tien }}</td>
+        <td class="so">{{ d.FinalAmount|tien if d.FinalAmount is not none else '—' }}</td>
+        <td><span class="huy-hieu hh-{{ d.OrderStatus|lower }}">{{ d.OrderStatus|nhan }}</span></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="10" class="trong">Không có đơn nào khớp bộ lọc.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

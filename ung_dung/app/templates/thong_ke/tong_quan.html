@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Thống kê{% endblock %}
+{% block noi_dung %}
+<header class="dau-trang">
+  <div>
+    <h1>Thống kê doanh thu</h1>
+    <p class="mo-ta">Mọi số liệu trên trang này do hàm và thủ tục trong MySQL tính.</p>
+  </div>
+  <form class="bo-loc-gon" method="get">
+    <label class="o">Tháng
+      <select name="thang">{% for t in range(1, 13) %}<option value="{{ t }}" {{ 'selected' if t == thang }}>Tháng {{ t }}</option>{% endfor %}</select>
+    </label>
+    <label class="o o-so">Năm <input type="number" name="nam" value="{{ nam }}" min="2000" max="2100"></label>
+    <input type="hidden" name="tu_ngay" value="{{ tu_ngay }}">
+    <input type="hidden" name="den_ngay" value="{{ den_ngay }}">
+    <input type="hidden" name="toi_thieu" value="{{ toi_thieu }}">
+    <button class="nut nut-chinh" type="submit">Xem</button>
+  </form>
+</header>
+
+{% set truoc = kq.doanh_thu_truoc %}
+<section class="luoi-kpi">
+  <div class="the kpi kpi-lon"><span class="nhan-nho">Doanh thu tháng {{ thang }}/{{ nam }}</span>
+    <b>{{ kq.doanh_thu|tien }}</b>
+    {% if kq.doanh_thu is not none and truoc %}
+      {% set chenh = ((kq.doanh_thu - truoc) / truoc * 100)|round(1) %}
+      <small class="{{ 'chu-xanh' if chenh >= 0 else 'chu-do' }}">{{ '+' if chenh >= 0 }}{{ chenh }}% so với tháng {{ thang_truoc[1] }}/{{ thang_truoc[0] }}</small>
+    {% endif %}
+    <small><code>SELECT fn_DoanhThuThang({{ nam }}, {{ thang }})</code></small></div>
+  <div class="the kpi"><span class="nhan-nho">Số hóa đơn</span><b>{{ so_hoa_don }}</b></div>
+  <div class="the kpi"><span class="nhan-nho">Tổng tiền giảm giá</span><b>{{ tong_giam|tien }}</b></div>
+  <div class="the kpi"><span class="nhan-nho">Tháng {{ thang_truoc[1] }}/{{ thang_truoc[0] }}</span><b>{{ truoc|tien }}</b></div>
+</section>
+
+<section class="the">
+  <h2>Doanh thu từng ngày</h2>
+  {% if kq.theo_ngay %}
+  <ul class="bieu-do-ngang">
+    {% for d in kq.theo_ngay %}
+    <li>
+      <span class="nhan-cot">{{ d.Ngay|ngay_gio }}</span>
+      <span class="ray"><span class="cot-gia-tri" style="width: {{ (d.DoanhThu / cao_nhat * 100) if cao_nhat else 0 }}%"></span></span>
+      <span class="gia-tri">{{ d.DoanhThu|tien }}</span>
+      <span class="mo nho">{{ d.SoHoaDon }} hóa đơn{% if d.GiamGia %} · giảm {{ d.GiamGia|tien }}{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="trong">Tháng {{ thang }}/{{ nam }} chưa có hóa đơn nào.</p>
+  {% endif %}
+  <p class="chu-thich"><code>CALL sp_DoanhThuTheoNgay({{ nam }}, {{ thang }})</code></p>
+</section>
+
+<section class="the">
+  <div class="dau-the">
+    <h2>Món bán chạy</h2>
+    <form class="bo-loc-gon" method="get">
+      <input type="hidden" name="thang" value="{{ thang }}"><input type="hidden" name="nam" value="{{ nam }}">
+      <label class="o">Từ ngày <input type="date" name="tu_ngay" value="{{ tu_ngay }}" required></label>
+      <label class="o">Đến ngày <input type="date" name="den_ngay" value="{{ den_ngay }}" required></label>
+      <label class="o o-so">Bán ít nhất <input type="number" name="toi_thieu" value="{{ toi_thieu }}" min="1" max="999"></label>
+      <button class="nut nut-chinh" type="submit">Lọc</button>
+    </form>
+  </div>
+  {% set nhieu_nhat = (kq.ban_chay|map(attribute='TongSoLuong')|max) if kq.ban_chay else 0 %}
+  <div class="cuon-ngang">
+  <table class="bang">
+    <thead><tr><th class="so">Hạng</th><th>Món</th><th>Danh mục</th><th class="so">Số phần</th><th class="cot-thanh"><span class="an-chu">Tỉ lệ</span></th><th class="so">Số đơn</th><th class="so">Doanh thu trước giảm</th></tr></thead>
+    <tbody>
+    {% for m in kq.ban_chay %}
+      <tr>
+        <td class="so mo">{{ loop.index }}</td>
+        <td><a href="{{ url_for('mon_an.chi_tiet', ma=m.ItemID) }}">{{ m.ItemName }}</a></td>
+        <td>{{ m.CategoryName }}</td>
+        <td class="so">{{ m.TongSoLuong|so }}</td>
+        <td class="cot-thanh"><span class="ray"><span class="cot-gia-tri" style="width: {{ m.TongSoLuong / nhieu_nhat * 100 }}%"></span></span></td>
+        <td class="so">{{ m.SoDon }}</td>
+        <td class="so">{{ m.DoanhThuTruocGiam|tien }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="trong">Không có món nào bán từ {{ toi_thieu }} phần trở lên trong khoảng ngày này.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="chu-thich"><code>CALL sp_ThongKeMonBanChay('{{ tu_ngay }}', '{{ den_ngay }}', {{ toi_thieu }})</code> · thủ tục dùng GROUP BY và HAVING SUM(Quantity) ≥ {{ toi_thieu }}.</p>
+</section>
+{% endblock %}

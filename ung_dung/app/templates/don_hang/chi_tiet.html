@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}{{ don.OrderID }}{% endblock %}
+{% block noi_dung %}
+{% set mo = don.OrderStatus in ('Pending', 'Serving') %}
+<nav class="duong-dan" aria-label="Vị trí"><a href="{{ url_for('don_hang.danh_sach') }}">Đơn hàng</a> › {{ don.OrderID }}</nav>
+
+<header class="dau-trang">
+  <div>
+    <h1>Đơn {{ don.OrderID }} <span class="huy-hieu hh-{{ don.OrderStatus|lower }}">{{ don.OrderStatus|nhan }}</span></h1>
+    <p class="mo-ta">{{ don.OrderType|nhan }} · gọi lúc {{ don.OrderTime|ngay_gio }}</p>
+  </div>
+  {% if mo %}
+  <div class="cum-nut">
+    {% if don.OrderStatus == 'Pending' %}
+    <form method="post" action="{{ url_for('don_hang.trang_thai', ma=don.OrderID) }}">
+      <input type="hidden" name="trang_thai" value="Serving">
+      <button class="nut nut-vien" type="submit">Bắt đầu phục vụ</button>
+    </form>
+    {% endif %}
+    <form method="post" action="{{ url_for('don_hang.trang_thai', ma=don.OrderID) }}" data-confirm="Hủy đơn {{ don.OrderID }}? Đơn đã hủy không mở lại được.">
+      <input type="hidden" name="trang_thai" value="Cancelled">
+      <button class="nut nut-nguy" type="submit">Hủy đơn</button>
+    </form>
+  </div>
+  {% endif %}
+</header>
+
+<section class="luoi-kpi">
+  <div class="the kpi"><span class="nhan-nho">Bàn</span>
+    <b>{% if don.TableID %}Bàn {{ don.TableID }}{% else %}Mang đi{% endif %}</b>
+    {% if don.TableID %}<small>{{ don.ZoneName }} · {{ don.Capacity }} ghế · {{ don.TableStatus|nhan }}</small>{% endif %}</div>
+  <div class="the kpi"><span class="nhan-nho">Khách hàng</span>
+    <b>{{ don.CustomerName or 'Khách vãng lai' }}</b>
+    {% if don.CustomerName %}<small>{{ don.Tier }} · {{ don.TotalPoints }} điểm tích lũy</small>{% endif %}</div>
+  <div class="the kpi"><span class="nhan-nho">Phục vụ</span><b>{{ don.WaiterName or '—' }}</b></div>
+</section>
+
+<div class="hai-cot cot-lech">
+  <section class="the">
+    <h2>Các món đã gọi</h2>
+    <div class="cuon-ngang">
+    <table class="bang">
+      <thead><tr><th class="so">#</th><th>Món</th><th class="so">SL</th><th class="so">Giá lúc gọi</th><th class="so">Thành tiền</th><th>Ghi chú</th>{% if mo %}<th><span class="an-chu">Bỏ</span></th>{% endif %}</tr></thead>
+      <tbody>
+      {% for d in don.dong %}
+        <tr>
+          <td class="so mo">{{ d.LineNo }}</td>
+          <td><a href="{{ url_for('mon_an.chi_tiet', ma=d.ItemID) }}">{{ d.ItemName }}</a>
+            {% if d.GiaHienTai != d.UnitPrice %}<div class="mo nho">giá hiện tại {{ d.GiaHienTai|tien }}</div>{% endif %}</td>
+          <td class="so">{{ d.Quantity }}</td>
+          <td class="so">{{ d.UnitPrice|tien }}</td>
+          <td class="so">{{ d.LineTotal|tien }}</td>
+          <td>{{ d.Note or '' }}</td>
+          {% if mo %}
+          <td>
+            <form method="post" action="{{ url_for('don_hang.bo_mon', ma=don.OrderID, so_dong=d.LineNo) }}" data-confirm="Bỏ {{ d.ItemName }} khỏi đơn?">
+              <button class="nut nut-nho nut-vien" type="submit">Bỏ</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="trong">Đơn chưa có món nào.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+
+    {% if mo %}
+    <form class="goi-mon" method="post" action="{{ url_for('don_hang.goi_mon', ma=don.OrderID) }}">
+      <label class="o o-rong">Món
+        <select name="ma_mon" required>
+          <option value="">Chọn món</option>
+          {% for nhom_ten, ds in mon|groupby('CategoryName') %}
+          <optgroup label="{{ nhom_ten }}">
+            {% for m in ds %}
+            <option value="{{ m.ItemID }}">{{ m.ItemName }} · {{ m.UnitPrice|tien }}{{ ' · tạm ngưng' if m.Status == 'Unavailable' }}</option>
+            {% endfor %}
+          </optgroup>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="o o-so">SL <input type="number" name="so_luong" value="1" min="1" max="99" required></label>
+      <label class="o o-rong">Ghi chú <input name="ghi_chu" maxlength="200" placeholder="Ít đá, không hành…"></label>
+      <button class="nut nut-chinh" type="submit">Gọi món</button>
+    </form>
+    <p class="chu-thich">Trigger <code>trg_OrderLine_BeforeInsert</code> chặn món tạm ngưng và tự điền giá lúc gọi;
+      <code>trg_OrderLine_AfterInsert</code> tính lại tiền hàng.</p>
+    {% endif %}
+  </section>
+
+  <aside class="the tom-tat">
+    <h2>Thanh toán</h2>
+    <dl class="dong-tien">
+      <dt>Tiền hàng</dt><dd>{{ don.SubTotal|tien }}</dd>
+      {% for km in don.khuyen_mai %}
+      <dt class="mo">{{ km.PromoName }}</dt><dd class="mo">−{{ km.DiscountAmount|tien }}</dd>
+      {% endfor %}
+      <dt class="tong">{{ 'Thực thu' if don.hoa_don else 'Phải trả' }}</dt>
+      <dd class="tong">{{ (don.hoa_don.FinalAmount if don.hoa_don else don.SubTotal - don.tong_giam)|tien }}</dd>
+    </dl>
+
+    {% if don.hoa_don %}
+      <div class="thong-bao tb-ok">Hóa đơn <b>{{ don.hoa_don.InvoiceID }}</b> · {{ don.hoa_don.PaymentMethod|nhan }}<br>
+        {{ don.hoa_don.PaymentTime|ngay_gio }} · thu ngân {{ don.hoa_don.CashierName }}</div>
+    {% elif mo %}
+      <form class="cum-o" method="post" action="{{ url_for('don_hang.khuyen_mai', ma=don.OrderID) }}">
+        <label class="o">Khuyến mãi
+          <select name="ma_km" required>
+            <option value="">Chọn khuyến mãi</option>
+            {% for k in khuyen_mai %}
+            <option value="{{ k.PromoID }}">{{ k.PromoName }} ({{ k.StartDate|ngay_gio }}–{{ k.EndDate|ngay_gio }})</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button class="nut nut-vien" type="submit">Áp dụng</button>
+      </form>
+
+      <form class="cum-o" method="post" action="{{ url_for('don_hang.thanh_toan', ma=don.OrderID) }}"
+            data-confirm="Thanh toán đơn {{ don.OrderID }}?">
+        <label class="o">Hình thức
+          <select name="hinh_thuc" required>
+            {% for h in hinh_thuc %}<option value="{{ h }}">{{ h|nhan }}</option>{% endfor %}
+          </select>
+        </label>
+        <label class="o">Thu ngân
+          <select name="ma_thu_ngan" required>
+            {% for t in thu_ngan %}<option value="{{ t.EmpID }}">{{ t.HoTen }} · quầy {{ t.CounterNo }}</option>{% endfor %}
+          </select>
+        </label>
+        <button class="nut nut-chinh nut-rong" type="submit">Thanh toán</button>
+      </form>
+    {% else %}
+      <p class="trong">Đơn đã hủy, không thanh toán.</p>
+    {% endif %}
+    <p class="chu-thich">Tiền giảm do <code>trg_AppliesPromo_BeforeInsert</code> tính; số tiền thực thu, điểm tích lũy và trả bàn do trigger của bảng INVOICE xử lý.</p>
+  </aside>
+</div>
+{% endblock %}

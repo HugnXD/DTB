@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{{ mon.ItemName }}{% endblock %}
+{% block noi_dung %}
+<nav class="duong-dan" aria-label="Vị trí"><a href="{{ url_for('mon_an.danh_sach') }}">Món ăn</a> › {{ mon.ItemName }}</nav>
+
+<header class="dau-trang">
+  <div>
+    <h1>{{ mon.ItemName }} <span class="huy-hieu hh-{{ mon.Status|lower }}">{{ mon.Status|nhan }}</span></h1>
+    <p class="mo-ta">Mã món {{ mon.ItemID }} · {% if mon.ParentCategoryName %}{{ mon.ParentCategoryName }} › {% endif %}{{ mon.CategoryName }}</p>
+  </div>
+  <div class="cum-nut">
+    <a class="nut nut-vien" href="{{ url_for('mon_an.sua', ma=mon.ItemID) }}">Sửa</a>
+    <form method="post" action="{{ url_for('mon_an.xoa', ma=mon.ItemID) }}"
+          data-confirm="Xóa món &quot;{{ mon.ItemName }}&quot;? Thao tác này không hoàn tác được.">
+      <input type="hidden" name="ten" value="{{ mon.ItemName }}">
+      <button class="nut nut-nguy" type="submit">Xóa</button>
+    </form>
+  </div>
+</header>
+
+<section class="luoi-kpi">
+  <div class="the kpi"><span class="nhan-nho">Đơn giá hiện tại</span><b>{{ mon.UnitPrice|tien }}</b></div>
+  <div class="the kpi"><span class="nhan-nho">Còn làm được</span>
+    <b>{% if mon.SoPhanCoTheLam is none %}—{% else %}{{ mon.SoPhanCoTheLam|so }} phần{% endif %}</b>
+    <small>hàm fn_SoPhanCoTheLam({{ mon.ItemID }})</small></div>
+  <div class="the kpi"><span class="nhan-nho">Đã bán (đơn đã thanh toán)</span><b>{{ mon.ban_hang.SoPhan|so }} phần</b>
+    <small>trong {{ mon.ban_hang.SoDon }} đơn</small></div>
+  <div class="the kpi"><span class="nhan-nho">Doanh thu từ món (trước giảm giá)</span><b>{{ mon.ban_hang.DoanhThu|tien }}</b></div>
+</section>
+
+<div class="hai-cot">
+  <section class="the">
+    <h2>Công thức cho 1 phần</h2>
+    {% if mon.cong_thuc %}
+    <div class="cuon-ngang">
+    <table class="bang">
+      <thead><tr><th>Nguyên liệu</th><th class="so">Định lượng</th><th class="so">Tồn kho</th><th class="so">Đủ cho</th></tr></thead>
+      <tbody>
+      {% for r in mon.cong_thuc %}
+        <tr class="{{ 'dong-nhan-manh' if loop.first }}">
+          <td>{{ r.IngredientName }}</td>
+          <td class="so">{{ r.RequiredQty|so }} {{ r.Unit }}</td>
+          <td class="so">{{ r.StockQty|so }} {{ r.Unit }}</td>
+          <td class="so">{{ r.SoPhan|so }} phần</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <p class="chu-thich">Dòng tô đậm là nguyên liệu ít nhất, quyết định số phần còn làm được.</p>
+    {% else %}
+    <p class="trong">Món chưa có công thức nguyên liệu.</p>
+    {% endif %}
+  </section>
+
+  <section class="the">
+    <h2>Nhãn</h2>
+    {% if mon.nhan %}<div class="ds-nhan lon">{% for t in mon.nhan %}<span class="nhan">{{ t }}</span>{% endfor %}</div>
+    {% else %}<p class="trong">Chưa gắn nhãn.</p>{% endif %}
+
+    <h2 class="cach-tren">Đơn gần đây có món này</h2>
+    {% if mon.don_gan_day %}
+    <div class="cuon-ngang">
+    <table class="bang">
+      <thead><tr><th>Đơn</th><th>Thời gian</th><th class="so">SL</th><th class="so">Giá lúc gọi</th><th>Trạng thái</th></tr></thead>
+      <tbody>
+      {% for d in mon.don_gan_day %}
+        <tr>
+          <td><a href="{{ url_for('don_hang.chi_tiet', ma=d.OrderID) }}">{{ d.OrderID }}</a></td>
+          <td>{{ d.OrderTime|ngay_gio }}</td>
+          <td class="so">{{ d.Quantity }}</td>
+          <td class="so">{{ d.UnitPrice|tien }}</td>
+          <td><span class="huy-hieu hh-{{ d.OrderStatus|lower }}">{{ d.OrderStatus|nhan }}</span></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}<p class="trong">Món chưa được gọi lần nào, nên có thể xóa.</p>{% endif %}
+  </section>
+</div>
+<p class="chu-thich">Màn hình này đọc từ 7 bảng: MENU_ITEM, CATEGORY, MENU_ITEM_TAG, REQUIRES_INGREDIENT, INGREDIENT, ORDER_LINE, ORDER_TICKET.</p>
+{% endblock %}

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} · Nhà hàng – Café</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+{% block khung %}
+<div class="khung">
+  <aside class="thanh-ben">
+    <a class="thuong-hieu" href="{{ url_for('mon_an.danh_sach') }}">
+      <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M6 11h17v8a7 7 0 0 1-7 7h-3a7 7 0 0 1-7-7z" fill="currentColor"/><path d="M23 13h2.5a3.5 3.5 0 0 1 0 7H23" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M11 4c-1.5 1.5 1.5 3 0 4.5M16 4c-1.5 1.5 1.5 3 0 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span>Nhà hàng<br><b>Café Nhóm 3</b></span>
+    </a>
+    {% set ep = request.endpoint or '' %}
+    <nav class="menu-chinh" aria-label="Chức năng">
+      <a href="{{ url_for('mon_an.danh_sach') }}" class="{{ 'dang-o' if ep.startswith('mon_an') }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Món ăn</a>
+      <a href="{{ url_for('don_hang.danh_sach') }}" class="{{ 'dang-o' if ep.startswith('don_hang') }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Đơn hàng</a>
+      <a href="{{ url_for('thong_ke.tong_quan') }}" class="{{ 'dang-o' if ep.startswith('thong_ke') }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Thống kê</a>
+    </nav>
+    {% if phien %}
+    <div class="tai-khoan">
+      <span class="nhan-nho">Đang đăng nhập MySQL</span>
+      <b>{{ phien.tai_khoan }}</b>
+      <form method="post" action="{{ url_for('auth.dang_xuat') }}">
+        <button class="nut nut-vien-sang" type="submit">Đăng xuất</button>
+      </form>
+    </div>
+    {% endif %}
+  </aside>
+
+  <main class="noi-dung">
+    {% with tin = get_flashed_messages(with_categories=true) %}
+      {% if tin %}
+      <div class="ds-thong-bao">
+        {% for loai, noi_dung in tin %}
+        <div class="thong-bao tb-{{ loai }}" role="{{ 'alert' if loai == 'loi' else 'status' }}">{{ noi_dung }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    {% endwith %}
+    {% block noi_dung %}{% endblock %}
+  </main>
+</div>
+{% endblock %}
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

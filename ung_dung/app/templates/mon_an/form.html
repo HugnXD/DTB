@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Thêm món' if che_do == 'them' else 'Sửa món' }}{% endblock %}
+{% block noi_dung %}
+<nav class="duong-dan" aria-label="Vị trí"><a href="{{ url_for('mon_an.danh_sach') }}">Món ăn</a> ›
+  {{ 'Thêm món' if che_do == 'them' else 'Sửa món' }}</nav>
+
+<header class="dau-trang">
+  <div>
+    <h1>{{ 'Thêm món mới' if che_do == 'them' else 'Sửa: ' ~ du_lieu.ten }}</h1>
+    <p class="mo-ta">Bấm Lưu: ứng dụng kiểm tra dữ liệu, rồi gọi thủ tục
+      <code>{{ 'sp_ThemMon' if che_do == 'them' else 'sp_CapNhatMon' }}</code>; thủ tục kiểm tra lại một lần nữa trong MySQL.</p>
+  </div>
+</header>
+
+<form id="form-mon" class="the form-hep" method="post" novalidate>
+  {% if loi_csdl %}
+  <div class="thong-bao tb-loi" role="alert">
+    <b>MySQL từ chối lưu:</b> {{ loi_csdl.thong_bao }}
+    {% if loi_csdl.ma_loi %}<span class="mo"> (mã lỗi {{ loi_csdl.ma_loi }})</span>{% endif %}
+  </div>
+  {% endif %}
+
+  <label class="o" for="ten"><span>Tên món <span class="bat-buoc">*</span></span>
+    <input id="ten" name="ten" value="{{ du_lieu.ten }}" maxlength="100" required
+           class="{{ 'sai' if loi.ten }}" aria-describedby="loi-ten">
+    <span class="loi-o" id="loi-ten">{{ loi.ten }}</span>
+  </label>
+
+  <div class="hang-o">
+    <label class="o" for="don_gia"><span>Đơn giá (VNĐ) <span class="bat-buoc">*</span></span>
+      <input id="don_gia" name="don_gia" value="{{ du_lieu.don_gia_chu }}" inputmode="numeric" required
+             placeholder="35000" class="{{ 'sai' if loi.don_gia }}" aria-describedby="loi-don_gia goi-y-gia">
+      <span class="goi-y" id="goi-y-gia">Bội số của 1.000đ, tối đa 5.000.000đ. <b id="xem-gia"></b></span>
+      <span class="loi-o" id="loi-don_gia">{{ loi.don_gia }}</span>
+    </label>
+
+    <label class="o" for="ma_danh_muc"><span>Danh mục <span class="bat-buoc">*</span></span>
+      <select id="ma_danh_muc" name="ma_danh_muc" required class="{{ 'sai' if loi.ma_danh_muc }}" aria-describedby="loi-ma_danh_muc">
+        <option value="">Chọn danh mục</option>
+        {% for n in nhom %}
+        <optgroup label="{{ n.ten }}">
+          {% for c in n.con %}
+          <option value="{{ c.id }}" {{ 'selected' if du_lieu.ma_danh_muc == c.id }}>{{ c.ten }}</option>
+          {% endfor %}
+        </optgroup>
+        {% endfor %}
+      </select>
+      <span class="loi-o" id="loi-ma_danh_muc">{{ loi.ma_danh_muc }}</span>
+    </label>
+  </div>
+
+  <fieldset class="o">
+    <legend>Trạng thái</legend>
+    <div class="chon-ngang">
+      <label class="chon"><input type="radio" name="trang_thai" value="Available" {{ 'checked' if du_lieu.trang_thai != 'Unavailable' }}> Đang bán</label>
+      <label class="chon"><input type="radio" name="trang_thai" value="Unavailable" {{ 'checked' if du_lieu.trang_thai == 'Unavailable' }}> Tạm ngưng</label>
+    </div>
+    <span class="loi-o">{{ loi.trang_thai }}</span>
+  </fieldset>
+
+  <label class="o" for="nhan">Nhãn
+    <input id="nhan" name="nhan" value="{{ du_lieu.nhan }}" placeholder="Best-seller, Healthy"
+           class="{{ 'sai' if loi.nhan }}" aria-describedby="loi-nhan goi-y-nhan">
+    <span class="goi-y" id="goi-y-nhan">Cách nhau bằng dấu phẩy, mỗi nhãn tối đa 30 ký tự. Nhãn lưu ở bảng MENU_ITEM_TAG.</span>
+    <span class="loi-o" id="loi-nhan">{{ loi.nhan }}</span>
+  </label>
+
+  <div class="cum-nut">
+    <button class="nut nut-chinh" type="submit">Lưu</button>
+    <a class="nut nut-vien" href="{{ url_for('mon_an.chi_tiet', ma=ma) if che_do == 'sua' else url_for('mon_an.danh_sach') }}">Hủy</a>
+  </div>
+</form>
+{% endblock %}
