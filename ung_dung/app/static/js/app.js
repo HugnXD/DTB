@@ -1,7 +1,7 @@
 // Các xử lý nhỏ phía trình duyệt. Mọi kiểm tra ở đây đều được làm lại ở máy chủ
 // (Controller) và trong MySQL (thủ tục, trigger, CHECK), nên tắt JavaScript vẫn an toàn.
 (function () {
-  // 1. Hỏi xác nhận trước các thao tác xóa / hủy / thanh toán (form có data-confirm)
+  // 1. Hỏi xác nhận trước khi xóa (form có data-confirm)
   document.addEventListener("submit", function (e) {
     var form = e.target;
     if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) {
@@ -10,21 +10,7 @@
     }
   }, true);
 
-  // 2. Form mở đơn: đơn mang đi thì khóa ô chọn bàn
-  var chonBan = document.getElementById("ma_ban");
-  var loaiDon = document.querySelectorAll('input[name="loai"]');
-  function capNhatBan() {
-    var dangChon = document.querySelector('input[name="loai"]:checked');
-    var mangDi = dangChon && dangChon.value === "Takeaway";
-    if (chonBan) {
-      chonBan.disabled = mangDi;
-      if (mangDi) chonBan.value = "";
-    }
-  }
-  loaiDon.forEach(function (o) { o.addEventListener("change", capNhatBan); });
-  capNhatBan();
-
-  // 3. Form món ăn: kiểm tra từng ô ngay khi nhập
+  // 2. Form món ăn: kiểm tra từng ô ngay khi nhập
   var form = document.getElementById("form-mon");
   if (!form) return;
 
