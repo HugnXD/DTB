@@ -10,7 +10,6 @@ Mọi lỗi MySQL được đổi thành LoiCSDL kèm câu tiếng Việt dễ h
 import re
 import secrets
 import threading
-from contextlib import contextmanager
 
 import pymysql
 from flask import current_app, g, session
@@ -31,25 +30,15 @@ class LoiCSDL(Exception):
         return self.thong_bao
 
 
-# Tên ràng buộc CHECK (trong file 01) -> câu giải thích
+# Tên ràng buộc CHECK của bảng MENU_ITEM (trong file 01) -> câu giải thích
 _THONG_BAO_CHECK = {
-    "chk_order_table": "Đơn tại chỗ phải chọn bàn; đơn mang đi thì không chọn bàn.",
-    "chk_order_type": "Loại đơn chỉ được là tại chỗ hoặc mang đi.",
-    "chk_order_status": "Trạng thái đơn không hợp lệ.",
-    "chk_line_qty": "Số lượng phải lớn hơn 0.",
-    "chk_line_price": "Giá món phải lớn hơn 0.",
     "chk_item_price": "Giá món phải lớn hơn 0.",
     "chk_item_status": "Trạng thái món chỉ được là đang bán hoặc tạm ngưng.",
-    "chk_invoice_method": "Hình thức thanh toán không hợp lệ.",
-    "chk_invoice_amount": "Số tiền thanh toán không hợp lệ.",
 }
 
-# Tên khóa UNIQUE / PRIMARY -> câu giải thích
+# Tên khóa UNIQUE -> câu giải thích
 _THONG_BAO_TRUNG = {
     "uq_menu_item_name": "Tên món đã tồn tại.",
-    "uq_invoice_order": "Đơn này đã có hóa đơn.",
-    "APPLIES_PROMO.PRIMARY": "Khuyến mãi này đã được áp cho đơn.",
-    "uq_customer_phone": "Số điện thoại khách đã tồn tại.",
 }
 
 
@@ -84,7 +73,7 @@ def dich_loi(loi):
     elif ma == 1451:
         tb = "Không thể xóa vì dữ liệu này đang được dùng ở nơi khác."
     elif ma == 1452:
-        tb = "Giá trị được chọn không tồn tại (ví dụ mã bàn, mã khách, mã nhân viên)."
+        tb = "Giá trị được chọn không tồn tại (ví dụ danh mục vừa bị xóa)."
     elif ma == 1048:
         tb = "Thiếu dữ liệu bắt buộc."
     elif ma in (1264, 1265, 1292, 1366, 1406):
@@ -201,16 +190,3 @@ def mot_dong(sql, tham_so=None):
 def thuc_thi(sql, tham_so=None):
     """Chạy INSERT / UPDATE / DELETE / CALL không có bảng kết quả; trả về số dòng bị ảnh hưởng."""
     return _chay(sql, tham_so, "so_dong")
-
-
-@contextmanager
-def giao_dich():
-    """Gom nhiều câu lệnh thành một giao dịch: lỗi ở đâu thì hủy hết."""
-    ket_noi = lay_ket_noi()
-    ket_noi.begin()
-    try:
-        yield
-        ket_noi.commit()
-    except Exception:
-        ket_noi.rollback()
-        raise

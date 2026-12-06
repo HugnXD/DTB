@@ -80,9 +80,8 @@ code { font: 13px/1.4 Consolas, "Cascadia Mono", monospace; background: var(--xa
 .dau-the { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 12px; }
 .dau-the h2 { margin: 0; }
 .hai-cot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
-.hai-cot.cot-lech { grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); }
 .hai-cot > .the { margin-bottom: 0; }
-@media (max-width: 960px) { .hai-cot, .hai-cot.cot-lech { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 960px) { .hai-cot { grid-template-columns: minmax(0, 1fr); } }
 .cach-tren { margin-top: 24px; }
 
 .luoi-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 18px; }
@@ -141,10 +140,6 @@ input.sai, select.sai { border-color: var(--do); background: var(--do-nhat); }
 .bo-loc-gon .nut { margin-bottom: 1px; }
 .o-so { max-width: 120px; }
 
-.tab-loc { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-.tab-loc a { padding: 7px 14px; border-radius: 999px; background: var(--the); border: 1px solid var(--vien); color: var(--muc); text-decoration: none; font-size: 14px; font-weight: 500; }
-.tab-loc a.dang-o { background: var(--muc); color: #fff; border-color: var(--muc); }
-
 /* ---------- Bảng ---------- */
 .cuon-ngang { overflow-x: auto; }
 .bang { width: 100%; border-collapse: collapse; font-size: 14.5px; }
@@ -181,19 +176,6 @@ h1 .huy-hieu { font-size: 13px; }
 .tb-ok { background: var(--xanh-nhat); border-color: #b9dcc8; color: #1f5a3e; }
 .tb-loi { background: var(--do-nhat); border-color: #efc4bf; color: #8a241b; }
 .tb-info { background: var(--lam-nhat); border-color: #c3d4ec; color: #244a7c; }
-
-/* ---------- Chi tiết đơn ---------- */
-.goi-mon { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: flex-end; margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--vien); }
-.goi-mon .o { flex: 1 1 160px; }
-.goi-mon .o-rong { flex: 2 1 220px; }
-.goi-mon .o-so { flex: 0 1 90px; }
-.goi-mon .nut { margin-bottom: 14px; }
-.dong-tien { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; margin: 0 0 18px; }
-.dong-tien dt, .dong-tien dd { margin: 0; }
-.dong-tien dd { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.dong-tien .tong { font-size: 20px; font-weight: 700; border-top: 2px solid var(--muc); padding-top: 10px; }
-.cum-o { padding-top: 14px; border-top: 1px solid var(--xam-nhat); margin-bottom: 14px; }
-.tom-tat { position: sticky; top: 16px; }
 
 /* ---------- Biểu đồ thanh ngang ---------- */
 .bieu-do-ngang { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }

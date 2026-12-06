@@ -16,22 +16,11 @@ NHAN = {
     # trạng thái món
     "Available": "Đang bán",
     "Unavailable": "Tạm ngưng",
-    # trạng thái đơn
+    # trạng thái đơn (hiện ở mục "Đơn gần đây" của trang chi tiết món)
     "Pending": "Chờ phục vụ",
     "Serving": "Đang phục vụ",
     "Completed": "Đã thanh toán",
     "Cancelled": "Đã hủy",
-    # loại đơn
-    "Dine-in": "Tại chỗ",
-    "Takeaway": "Mang đi",
-    # hình thức thanh toán
-    "Cash": "Tiền mặt",
-    "QR": "Chuyển khoản QR",
-    "Card": "Thẻ",
-    # trạng thái bàn
-    "Empty": "Trống",
-    "Occupied": "Có khách",
-    "Reserved": "Đặt trước",
 }
 
 
@@ -70,13 +59,11 @@ def create_app():
     app.add_template_filter(lambda k: NHAN.get(k, k), "nhan")
 
     from app.controllers.auth import bp as auth_bp
-    from app.controllers.don_hang import bp as don_hang_bp
     from app.controllers.mon_an import bp as mon_an_bp
     from app.controllers.thong_ke import bp as thong_ke_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(mon_an_bp)
-    app.register_blueprint(don_hang_bp)
     app.register_blueprint(thong_ke_bp)
 
     @app.context_processor

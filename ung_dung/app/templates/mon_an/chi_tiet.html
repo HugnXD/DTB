@@ -66,7 +66,7 @@
       <tbody>
       {% for d in mon.don_gan_day %}
         <tr>
-          <td><a href="{{ url_for('don_hang.chi_tiet', ma=d.OrderID) }}">{{ d.OrderID }}</a></td>
+          <td>{{ d.OrderID }}</td>
           <td>{{ d.OrderTime|ngay_gio }}</td>
           <td class="so">{{ d.Quantity }}</td>
           <td class="so">{{ d.UnitPrice|tien }}</td>
